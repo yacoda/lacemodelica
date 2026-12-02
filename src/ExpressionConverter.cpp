@@ -889,6 +889,21 @@ static int requireRank(const std::string& name, const std::string& tensor, const
     return rank;
 }
 
+// A tensor of integers as a tensor of doubles, which is what a Modelica Integer is in the graph
+static std::string castToDouble(const ConversionContext& ctx, const std::string& tensor) {
+    std::string output = ctx.builder().makeTensorName("dbl");
+    auto* node = ctx.graph->add_node();
+    node->set_op_type("Cast");
+    node->set_name(output + "_Cast");
+    node->add_input(tensor);
+    node->add_output(output);
+    auto* toAttr = node->add_attribute();
+    toAttr->set_name("to");
+    toAttr->set_type(onnx::AttributeProto::INT);
+    toAttr->set_i(11);  // ONNX TensorProto::DOUBLE
+    return output;
+}
+
 // -----------------------------------------------------------------------------
 // Other Built-in Functions
 // -----------------------------------------------------------------------------
@@ -1054,6 +1069,15 @@ std::string ExpressionConverter::convertBuiltinFunction(
             return array;
         }
         return builder.addUnsqueeze(array, axes);
+    }
+
+    // ndims(A) is the number of dimensions of A (MLS 10.3.1): the size of its shape
+    if (name == "ndims") {
+        requireArguments(name, args.size(), 1, text);
+        std::string shape = builder.addUnaryOp("Shape", convert(args[0], ctx));
+        std::string rank = builder.addBinaryOp("Reshape", builder.addUnaryOp("Shape", shape),
+                                               builder.addInt64ArrayConstant(std::vector<int64_t>()));
+        return castToDouble(ctx, rank);
     }
 
     // Not one of these functions
