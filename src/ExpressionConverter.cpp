@@ -863,6 +863,15 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return truncatedQuotient(builder, convert(args[0], ctx), convert(args[1], ctx));
     }
 
+    // mod(x, y) = x - floor(x / y) * y (MLS 3.7.2)
+    if (name == "mod") {
+        requireArguments(name, args.size(), 2, text);
+        std::string x = convert(args[0], ctx);
+        std::string y = convert(args[1], ctx);
+        std::string whole = builder.addUnaryOp("Floor", builder.addBinaryOp("Div", x, y));
+        return builder.addBinaryOp("Sub", x, builder.addBinaryOp("Mul", whole, y));
+    }
+
     // Not one of these functions
     return "";
 }
