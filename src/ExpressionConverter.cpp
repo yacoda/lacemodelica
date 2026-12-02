@@ -1129,6 +1129,19 @@ std::string ExpressionConverter::convertBuiltinFunction(
                                    builder.addTranspose(addUpperTriangle(ctx, matrix, 1), {1, 0}));
     }
 
+    // cross(x, y) is the cross product of two vectors of three elements (MLS 10.3.5):
+    // {x[2]*y[3] - x[3]*y[2], x[3]*y[1] - x[1]*y[3], x[1]*y[2] - x[2]*y[1]}
+    if (name == "cross") {
+        requireArguments(name, args.size(), 2, text);
+        std::string x = convert(args[0], ctx);
+        std::string y = convert(args[1], ctx);
+        std::string next = builder.addInt64ArrayConstant({1, 2, 0});
+        std::string previous = builder.addInt64ArrayConstant({2, 0, 1});
+        return builder.addBinaryOp("Sub",
+            builder.addBinaryOp("Mul", builder.addGather(x, next, 0), builder.addGather(y, previous, 0)),
+            builder.addBinaryOp("Mul", builder.addGather(x, previous, 0), builder.addGather(y, next, 0)));
+    }
+
     // Not one of these functions
     return "";
 }
