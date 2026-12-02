@@ -878,6 +878,17 @@ static std::string addEyeLike(const ConversionContext& ctx, const std::string& m
     return output;
 }
 
+// The number of dimensions of the argument of a built-in function, which has to be known
+static int requireRank(const std::string& name, const std::string& tensor, const std::string& text,
+                       const ConversionContext& ctx) {
+    int rank = tensorRank(tensor, ctx);
+    if (rank < 0) {
+        throw std::runtime_error(name + "() is only supported of a variable, whose declaration gives "
+                                 "its number of dimensions: " + text);
+    }
+    return rank;
+}
+
 // -----------------------------------------------------------------------------
 // Other Built-in Functions
 // -----------------------------------------------------------------------------
@@ -1003,6 +1014,25 @@ std::string ExpressionConverter::convertBuiltinFunction(
     if (name == "vector") {
         requireArguments(name, args.size(), 1, text);
         return builder.addBinaryOp("Reshape", convert(args[0], ctx), builder.addInt64ArrayConstant({-1}));
+    }
+
+    // matrix(A) is A as a matrix (MLS 10.3.2): a scalar becomes 1 x 1, a vector a column, and
+    // of more than two dimensions the first two stay, the others having size 1
+    if (name == "matrix") {
+        requireArguments(name, args.size(), 1, text);
+        std::string array = convert(args[0], ctx);
+        int rank = requireRank(name, array, text, ctx);
+        if (rank == 0) {
+            return builder.addUnsqueeze(array, {0, 1});
+        }
+        if (rank == 1) {
+            return builder.addUnsqueeze(array, {1});
+        }
+        if (rank == 2) {
+            return array;
+        }
+        // 0 keeps the size of that dimension
+        return builder.addBinaryOp("Reshape", array, builder.addInt64ArrayConstant({0, 0}));
     }
 
     // Not one of these functions

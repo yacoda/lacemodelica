@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// matrix(), of a scalar, a vector and a matrix.
+
+//! base 0.1.0
+package 'MatrixFunction'
+  model 'MatrixFunction'
+    Real 'x';
+    Real 'v'[3];
+    Real 'A'[3, 3];
+    Real 'y'[1, 1];
+    Real 'z'[3, 1];
+    Real 'C'[3, 3];
+  equation
+    'y' = matrix('x');
+    'z' = matrix('v');
+    'C' = matrix('A');
+  end 'MatrixFunction';
+end 'MatrixFunction';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     v = inputs['v']
+//     A = inputs['A']
+//     y = inputs['y']
+//     z = inputs['z']
+//     C = inputs['C']
+//     outputs['eq[0]'] = y - np.array([[x]])
+//     outputs['eq[1]'] = z - v.reshape(3, 1)
+//     outputs['eq[2]'] = C - A
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "A": np.array(rng.uniform(-2.0, 2.0, (3, 3))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (1, 1))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3, 1))),
+//   "C": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "A": np.array(rng.uniform(-2.0, 2.0, (3, 3))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (1, 1))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3, 1))),
+//   "C": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }
