@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// array(), of scalars and of vectors.
+
+//! base 0.1.0
+package 'ArrayFunction'
+  model 'ArrayFunction'
+    Real 'x';
+    Real 'v'[3];
+    Real 'y'[3];
+    Real 'z'[2, 3];
+  equation
+    'y' = array('x', 2.0, 'x' * 'x');
+    'z' = array('v', 2.0 * 'v');
+  end 'ArrayFunction';
+end 'ArrayFunction';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     v = inputs['v']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - np.array([x, 2.0, x * x])
+//     outputs['eq[1]'] = z - np.array([v, 2.0 * v])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2, 3)))
+// }
