@@ -880,6 +880,12 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return builder.addBinaryOp("Sub", x, builder.addBinaryOp("Mul", truncatedQuotient(builder, x, y), y));
     }
 
+    // integer(x) is the largest integer that is not greater than x (MLS 3.7.2)
+    if (name == "integer") {
+        requireArguments(name, args.size(), 1, text);
+        return builder.addUnaryOp("Floor", convert(args[0], ctx));
+    }
+
     // Not one of these functions
     return "";
 }
