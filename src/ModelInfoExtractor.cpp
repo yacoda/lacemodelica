@@ -483,6 +483,18 @@ void ModelInfoExtractor::markStructuralParameters(antlr4::tree::ParseTree* tree,
         return;
     }
 
+    // The number of values of linspace(x1, x2, n)
+    if (primary && primary->componentReference() && primary->functionCallArgs() &&
+        primary->componentReference()->getText() == "linspace") {
+        auto* arguments = primary->functionCallArgs()->functionArguments();
+        if (arguments && arguments->functionArgumentsNonFirst()) {
+            markStructuralParameters(arguments->expression(), isSize);
+            markStructuralParameters(arguments->functionArgumentsNonFirst()->functionArgument(), isSize);
+            markStructuralParameters(arguments->functionArgumentsNonFirst()->functionArgumentsNonFirst(), true);
+        }
+        return;
+    }
+
     // Each bound of a range. An index is no size: it takes one element whatever its value
     auto* subscript = dynamic_cast<BaseModelicaParser::SubscriptContext*>(tree);
     if (subscript && ParseTreeNavigator::isRangeExpression(subscript->expression())) {
