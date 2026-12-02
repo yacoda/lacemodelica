@@ -10,6 +10,7 @@
 #define ONNX_NAMESPACE onnx
 #include <onnx/onnx_pb.h>
 
+#include <cmath>
 #include <stdexcept>
 #include <cctype>
 
@@ -836,6 +837,20 @@ static std::string truncatedQuotient(GraphBuilder& builder, const std::string& x
                                builder.addUnaryOp("Floor", builder.addUnaryOp("Abs", quotient)));
 }
 
+// ifTrue where the condition holds, ifFalse elsewhere
+static std::string addWhere(const ConversionContext& ctx, const std::string& condition,
+                            const std::string& ifTrue, const std::string& ifFalse) {
+    std::string output = ctx.builder().makeTensorName("where");
+    auto* node = ctx.graph->add_node();
+    node->set_op_type("Where");
+    node->set_name(output + "_Where");
+    node->add_input(condition);
+    node->add_input(ifTrue);
+    node->add_input(ifFalse);
+    node->add_output(output);
+    return output;
+}
+
 // -----------------------------------------------------------------------------
 // Other Built-in Functions
 // -----------------------------------------------------------------------------
@@ -884,6 +899,23 @@ std::string ExpressionConverter::convertBuiltinFunction(
     if (name == "integer") {
         requireArguments(name, args.size(), 1, text);
         return builder.addUnaryOp("Floor", convert(args[0], ctx));
+    }
+
+    // atan2(y, x) is the angle of the point (x, y) (MLS 3.7.3): atan(y / x), moved by pi or
+    // -pi for x < 0, and 0 for the origin
+    if (name == "atan2") {
+        requireArguments(name, args.size(), 2, text);
+        std::string y = convert(args[0], ctx);
+        std::string x = convert(args[1], ctx);
+        std::string zero = builder.addDoubleConstant(0.0);
+        std::string pi = builder.addDoubleConstant(std::acos(-1.0));
+        std::string minusPi = builder.addDoubleConstant(-std::acos(-1.0));
+        std::string angle = builder.addUnaryOp("Atan", builder.addBinaryOp("Div", y, x));
+        std::string halfTurn = addWhere(ctx, builder.addBinaryOp("Less", y, zero), minusPi, pi);
+        std::string shift = addWhere(ctx, builder.addBinaryOp("Less", x, zero), halfTurn, zero);
+        std::string isOrigin = builder.addBinaryOp("And", builder.addBinaryOp("Equal", x, zero),
+                                                   builder.addBinaryOp("Equal", y, zero));
+        return addWhere(ctx, isOrigin, zero, builder.addBinaryOp("Add", angle, shift));
     }
 
     // Not one of these functions
