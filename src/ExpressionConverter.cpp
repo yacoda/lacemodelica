@@ -918,6 +918,13 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return addWhere(ctx, isOrigin, zero, builder.addBinaryOp("Add", angle, shift));
     }
 
+    // log10(x) is the logarithm of x to the base 10 (MLS 3.7.3)
+    if (name == "log10") {
+        requireArguments(name, args.size(), 1, text);
+        return builder.addBinaryOp("Div", builder.addUnaryOp("Log", convert(args[0], ctx)),
+                                   builder.addDoubleConstant(std::log(10.0)));
+    }
+
     // Not one of these functions
     return "";
 }
