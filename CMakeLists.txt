@@ -384,6 +384,14 @@ if(Python3_FOUND)
         )
         set_tests_properties(model_description_test PROPERTIES LABELS "integration")
 
+        # A parameter that a bound of a range subscript reads is a structural parameter
+        add_test(
+            NAME structural_parameters_test
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/test_structural_parameters.py
+                    $<TARGET_FILE:lacemodelica_exe> ${CMAKE_SOURCE_DIR}/test/testfiles/ParameterSubscripts.bmo
+        )
+        set_tests_properties(structural_parameters_test PROPERTIES LABELS "integration")
+
         # der(x) in modelDescription.xml for a scalar and an array state, with the dimensions of x
         add_test(
             NAME state_derivatives_test

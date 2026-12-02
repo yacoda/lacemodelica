@@ -34,6 +34,11 @@ private:
     // Add the state of each der() call in a parse tree to derivativeCalls
     void scanForDerivativeCalls(antlr4::tree::ParseTree* tree);
 
+    // Make each parameter that a parse tree reads in a bound of a range subscript or in a size
+    // of fill() a structural parameter: its value decides how many elements there are. isSize
+    // tells that the tree is part of such a bound or size
+    void markStructuralParameters(antlr4::tree::ParseTree* tree, bool isSize);
+
     // Helper to find named attribute in modification's class modification argument list
     void extractDelays(antlr4::tree::ParseTree* tree);
     antlr4::tree::ParseTree* findModificationAttribute(basemodelica::BaseModelicaParser::ModificationContext* ctx, const std::string& attrName);

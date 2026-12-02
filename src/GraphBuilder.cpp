@@ -393,6 +393,25 @@ std::string GraphBuilder::addSlice(const std::string& data,
     return outputTensor;
 }
 
+std::string GraphBuilder::addComputedSlice(const std::string& data,
+                                            const std::string& start,
+                                            const std::string& end,
+                                            int64_t axis) {
+    std::string axesTensor = addInt64ArrayConstant({axis});
+    std::string outputTensor = makeTensorName();
+
+    auto* node = graph_->add_node();
+    node->set_op_type("Slice");
+    node->set_name(outputTensor + "_Slice");
+    node->add_input(data);
+    node->add_input(start);
+    node->add_input(end);
+    node->add_input(axesTensor);
+    node->add_output(outputTensor);
+
+    return outputTensor;
+}
+
 std::string GraphBuilder::addConcat(const std::vector<std::string>& inputs, int64_t axis) {
     if (inputs.empty()) {
         throw std::runtime_error("Concat requires at least one input");

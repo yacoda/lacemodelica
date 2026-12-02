@@ -31,6 +31,7 @@ ModelInfo ModelInfoExtractor::extract(basemodelica::BaseModelicaParser::BaseMode
     }
     extractFunctions(tree);
     identifyDerivatives();
+    markStructuralParameters(tree->longClassSpecifier(), false);
 
     return info;
 }
@@ -453,6 +454,42 @@ void ModelInfoExtractor::scanForDerivativeCalls(antlr4::tree::ParseTree* tree) {
         if (auto* ref = ParseTreeNavigator::derStateReference(derCall)) {
             derivativeCalls.insert(ParseTreeNavigator::stateName(ref));
         }
+    }
+}
+
+void ModelInfoExtractor::markStructuralParameters(antlr4::tree::ParseTree* tree, bool isSize) {
+    using namespace basemodelica;
+    if (!tree) return;
+
+    if (isSize) {
+        if (auto* ref = dynamic_cast<BaseModelicaParser::ComponentReferenceContext*>(tree)) {
+            Variable* var = info.findVariable(ParseTreeNavigator::stateName(ref));
+            if (var && var->causality == "parameter") {
+                var->isStructuralParameter = true;
+                var->causality = "structuralParameter";
+                var->variability = "fixed";
+            }
+        }
+    }
+
+    // Each size of fill(value, n1, n2, ...)
+    auto* primary = dynamic_cast<BaseModelicaParser::PrimaryContext*>(tree);
+    if (primary && primary->componentReference() && primary->functionCallArgs() &&
+        primary->componentReference()->getText() == "fill") {
+        if (auto* arguments = primary->functionCallArgs()->functionArguments()) {
+            markStructuralParameters(arguments->expression(), isSize);
+            markStructuralParameters(arguments->functionArgumentsNonFirst(), true);
+        }
+        return;
+    }
+
+    // Each bound of a range. An index is no size: it takes one element whatever its value
+    auto* subscript = dynamic_cast<BaseModelicaParser::SubscriptContext*>(tree);
+    if (subscript && ParseTreeNavigator::isRangeExpression(subscript->expression())) {
+        isSize = true;
+    }
+    for (auto* child : tree->children) {
+        markStructuralParameters(child, isSize);
     }
 }
 
