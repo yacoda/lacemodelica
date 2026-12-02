@@ -1035,6 +1035,27 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return builder.addBinaryOp("Reshape", array, builder.addInt64ArrayConstant({0, 0}));
     }
 
+    // promote(A, n) is A with dimensions of size 1 added at the end, up to n dimensions
+    // (MLS 10.6.3)
+    if (name == "promote") {
+        requireArguments(name, args.size(), 2, text);
+        std::string dimensions = args[1]->getText();
+        if (dimensions.empty() || dimensions.find_first_not_of("0123456789") != std::string::npos) {
+            throw std::runtime_error("Only an integer literal is supported as the number of dimensions of "
+                                     "promote(): " + text);
+        }
+        std::string array = convert(args[0], ctx);
+        int rank = requireRank(name, array, text, ctx);
+        std::vector<int64_t> axes;
+        for (int64_t axis = rank; axis < std::stoll(dimensions); axis++) {
+            axes.push_back(axis);
+        }
+        if (axes.empty()) {
+            return array;
+        }
+        return builder.addUnsqueeze(array, axes);
+    }
+
     // Not one of these functions
     return "";
 }
