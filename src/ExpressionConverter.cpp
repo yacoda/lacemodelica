@@ -968,6 +968,16 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return addEyeLike(ctx, convertFill(nullptr, 0.0, {args[0], args[0]}, ctx));
     }
 
+    // diagonal(v) is the square matrix with the elements of the vector v on the diagonal and
+    // zeros elsewhere (MLS 10.3.3). The product of v as a column and v as a row has its shape
+    if (name == "diagonal") {
+        requireArguments(name, args.size(), 1, text);
+        std::string v = convert(args[0], ctx);
+        std::string row = builder.addUnsqueeze(v, {0});
+        std::string square = builder.addBinaryOp("Mul", builder.addUnsqueeze(v, {1}), row);
+        return builder.addBinaryOp("Mul", addEyeLike(ctx, square), row);
+    }
+
     // Not one of these functions
     return "";
 }

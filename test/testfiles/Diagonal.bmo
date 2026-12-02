@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// diagonal().
+
+//! base 0.1.0
+package 'Diagonal'
+  model 'Diagonal'
+    Real 'v'[3];
+    Real 'y'[3, 3];
+    Real 'z'[2, 2];
+  equation
+    'y' = diagonal('v');
+    'z' = diagonal({'v'[1], 2.0});
+  end 'Diagonal';
+end 'Diagonal';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     v = inputs['v']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - np.diag(v)
+//     outputs['eq[1]'] = z - np.diag([v[0], 2.0])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2, 2)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2, 2)))
+// }
