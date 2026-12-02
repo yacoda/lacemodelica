@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// symmetric().
+
+//! base 0.1.0
+package 'Symmetric'
+  model 'Symmetric'
+    Real 'A'[3, 3];
+    Real 'y'[3, 3];
+  equation
+    'y' = symmetric('A');
+  end 'Symmetric';
+end 'Symmetric';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     A = inputs['A']
+//     y = inputs['y']
+//     outputs['eq[0]'] = y - (np.triu(A) + np.triu(A, 1).T)
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "A": np.array(rng.uniform(-2.0, 2.0, (3, 3))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "A": np.array(rng.uniform(-2.0, 2.0, (3, 3))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }

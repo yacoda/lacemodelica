@@ -904,6 +904,24 @@ static std::string castToDouble(const ConversionContext& ctx, const std::string&
     return output;
 }
 
+// The upper triangle of a matrix, from diagonal k on: zeros elsewhere
+static std::string addUpperTriangle(const ConversionContext& ctx, const std::string& matrix, int64_t k) {
+    auto builder = ctx.builder();
+    std::string diagonal = builder.addInt64Constant(k);
+    std::string output = builder.makeTensorName("triu");
+    auto* node = ctx.graph->add_node();
+    node->set_op_type("Trilu");
+    node->set_name(output + "_Trilu");
+    node->add_input(matrix);
+    node->add_input(diagonal);
+    node->add_output(output);
+    auto* upperAttr = node->add_attribute();
+    upperAttr->set_name("upper");
+    upperAttr->set_type(onnx::AttributeProto::INT);
+    upperAttr->set_i(1);
+    return output;
+}
+
 // -----------------------------------------------------------------------------
 // Other Built-in Functions
 // -----------------------------------------------------------------------------
@@ -1100,6 +1118,15 @@ std::string ExpressionConverter::convertBuiltinFunction(
         requireArguments(name, args.size(), 2, text);
         return builder.addBinaryOp("Mul", builder.addUnsqueeze(convert(args[0], ctx), {1}),
                                    builder.addUnsqueeze(convert(args[1], ctx), {0}));
+    }
+
+    // symmetric(A) is the symmetric matrix with the upper triangle of A (MLS 10.3.5): that
+    // triangle, plus the transpose of its part above the diagonal
+    if (name == "symmetric") {
+        requireArguments(name, args.size(), 1, text);
+        std::string matrix = convert(args[0], ctx);
+        return builder.addBinaryOp("Add", addUpperTriangle(ctx, matrix, 0),
+                                   builder.addTranspose(addUpperTriangle(ctx, matrix, 1), {1, 0}));
     }
 
     // Not one of these functions
