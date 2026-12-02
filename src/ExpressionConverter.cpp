@@ -1094,6 +1094,14 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return castToDouble(ctx, shape);
     }
 
+    // outerProduct(x, y) is the matrix of the products x[i] * y[j] of two vectors
+    // (MLS 10.3.5)
+    if (name == "outerProduct") {
+        requireArguments(name, args.size(), 2, text);
+        return builder.addBinaryOp("Mul", builder.addUnsqueeze(convert(args[0], ctx), {1}),
+                                   builder.addUnsqueeze(convert(args[1], ctx), {0}));
+    }
+
     // Not one of these functions
     return "";
 }
