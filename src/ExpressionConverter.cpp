@@ -978,6 +978,19 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return builder.addBinaryOp("Mul", addEyeLike(ctx, square), row);
     }
 
+    // array(A, B, ...) is {A, B, ...} (MLS 10.4.1): the arguments one after the other along a
+    // new first dimension
+    if (name == "array") {
+        if (args.empty()) {
+            throw std::runtime_error("array() takes one or more arguments: " + text);
+        }
+        std::vector<std::string> elements;
+        for (auto* arg : args) {
+            elements.push_back(builder.addUnsqueeze(convert(arg, ctx), {0}));
+        }
+        return builder.addConcat(elements, 0);
+    }
+
     // Not one of these functions
     return "";
 }
