@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// identity(), with a size that is a literal and one that depends on a parameter.
+
+//! base 0.1.0
+package 'Identity'
+  model 'Identity'
+    Real 'x';
+    parameter Integer 'n' = 3;
+    Real 'y'[2, 2];
+    Real 'z'[3, 3];
+  equation
+    'y' = 'x' * identity(2);
+    'z' = identity('n') + 'x' * identity(3);
+  end 'Identity';
+end 'Identity';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - x * np.eye(2)
+//     outputs['eq[1]'] = z - (np.eye(3) + x * np.eye(3))
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (2, 2))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (2, 2))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }

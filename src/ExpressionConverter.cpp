@@ -867,6 +867,17 @@ std::string ExpressionConverter::convertFill(
     return builder.addBinaryOp("Tile", builder.addUnsqueeze(value, axes), builder.addInt64ArrayConstant(shape));
 }
 
+// The matrix of the same shape with ones on the diagonal and zeros elsewhere
+static std::string addEyeLike(const ConversionContext& ctx, const std::string& matrix) {
+    std::string output = ctx.builder().makeTensorName("eye");
+    auto* node = ctx.graph->add_node();
+    node->set_op_type("EyeLike");
+    node->set_name(output + "_EyeLike");
+    node->add_input(matrix);
+    node->add_output(output);
+    return output;
+}
+
 // -----------------------------------------------------------------------------
 // Other Built-in Functions
 // -----------------------------------------------------------------------------
@@ -948,6 +959,13 @@ std::string ExpressionConverter::convertBuiltinFunction(
             throw std::runtime_error(name + "() takes one or more sizes: " + text);
         }
         return convertFill(nullptr, name == "ones" ? 1.0 : 0.0, args, ctx);
+    }
+
+    // identity(n) is the n x n matrix with ones on the diagonal and zeros elsewhere
+    // (MLS 10.3.3)
+    if (name == "identity") {
+        requireArguments(name, args.size(), 1, text);
+        return addEyeLike(ctx, convertFill(nullptr, 0.0, {args[0], args[0]}, ctx));
     }
 
     // Not one of these functions
