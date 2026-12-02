@@ -95,6 +95,13 @@ private:
         const std::string& tensor,
         const ConversionContext& ctx);
 
+    // A built-in function that is written with a few nodes, such as div() or cross(). Returns
+    // the empty string for any other function
+    static std::string convertBuiltinFunction(
+        basemodelica::BaseModelicaParser::PrimaryContext* expr,
+        const std::string& name,
+        const ConversionContext& ctx);
+
     // Specialized function call handlers
     static std::string convertDerCall(
         basemodelica::BaseModelicaParser::PrimaryContext* expr,
