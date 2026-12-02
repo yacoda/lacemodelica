@@ -1080,6 +1080,20 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return castToDouble(ctx, rank);
     }
 
+    // size(A, i) is the size of dimension i of A, and size(A) the vector of all its sizes
+    // (MLS 10.3.1)
+    if (name == "size") {
+        if (args.size() != 1 && args.size() != 2) {
+            throw std::runtime_error("size() takes an array, and a dimension or not: " + text);
+        }
+        std::string shape = builder.addUnaryOp("Shape", convert(args[0], ctx));
+        if (args.size() == 2) {
+            std::string dimension = builder.convertToZeroBasedIndex(castToInt64(convert(args[1], ctx), ctx));
+            shape = builder.addGather(shape, dimension, 0);
+        }
+        return castToDouble(ctx, shape);
+    }
+
     // Not one of these functions
     return "";
 }
