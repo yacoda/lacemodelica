@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// atan2(), in each quadrant, on the axes and in the origin.
+
+//! base 0.1.0
+package 'Atan2'
+  model 'Atan2'
+    Real 'p';
+    Real 'q';
+    Real 'y'[4];
+    Real 'z'[5];
+  equation
+    'y' = {atan2('p', 'q'), atan2('p', -'q'), atan2(-'p', -'q'), atan2(-'p', 'q')};
+    'z' = {atan2('p', 0.0), atan2(-'p', 0.0), atan2(0.0, 'q'), atan2(0.0, -'q'), atan2(0.0, 0.0)};
+  end 'Atan2';
+end 'Atan2';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     p = inputs['p']
+//     q = inputs['q']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - np.array([np.arctan2(p, q), np.arctan2(p, -q), np.arctan2(-p, -q), np.arctan2(-p, q)])
+//     outputs['eq[1]'] = z - np.array([np.arctan2(p, 0.0), np.arctan2(-p, 0.0), np.arctan2(0.0, q), np.arctan2(0.0, -q), 0.0])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "p": np.array(rng.uniform(0.5, 9.5)),
+//   "q": np.array(rng.uniform(0.5, 3.0)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (4,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (5,)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "p": np.array(rng.uniform(0.5, 9.5)),
+//   "q": np.array(rng.uniform(0.5, 3.0)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (4,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (5,)))
+// }
