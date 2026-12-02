@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// scalar(), of a vector and of a matrix with one element.
+
+//! base 0.1.0
+package 'ScalarFunction'
+  model 'ScalarFunction'
+    Real 'x';
+    Real 'v'[3];
+    Real 'y';
+    Real 'z';
+  equation
+    'y' = scalar({'x'});
+    'z' = scalar({{'v'[2]}}) + scalar('v'[1:1]);
+  end 'ScalarFunction';
+end 'ScalarFunction';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     v = inputs['v']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - x
+//     outputs['eq[1]'] = z - (v[1] + v[0])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0)),
+//   "z": np.array(rng.uniform(-1.0, 1.0))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0)),
+//   "z": np.array(rng.uniform(-1.0, 1.0))
+// }

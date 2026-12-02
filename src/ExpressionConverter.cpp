@@ -991,6 +991,13 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return builder.addConcat(elements, 0);
     }
 
+    // scalar(A) is the one element of an array A with all sizes 1 (MLS 10.3.2)
+    if (name == "scalar") {
+        requireArguments(name, args.size(), 1, text);
+        return builder.addBinaryOp("Reshape", convert(args[0], ctx),
+                                   builder.addInt64ArrayConstant(std::vector<int64_t>()));
+    }
+
     // Not one of these functions
     return "";
 }
