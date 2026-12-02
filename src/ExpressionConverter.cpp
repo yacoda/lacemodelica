@@ -998,6 +998,13 @@ std::string ExpressionConverter::convertBuiltinFunction(
                                    builder.addInt64ArrayConstant(std::vector<int64_t>()));
     }
 
+    // vector(A) is the vector of the elements of an array A that has at most one size other
+    // than 1 (MLS 10.3.2)
+    if (name == "vector") {
+        requireArguments(name, args.size(), 1, text);
+        return builder.addBinaryOp("Reshape", convert(args[0], ctx), builder.addInt64ArrayConstant({-1}));
+    }
+
     // Not one of these functions
     return "";
 }

@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// vector(), of a scalar, a vector and matrices with one row or column.
+
+//! base 0.1.0
+package 'VectorFunction'
+  model 'VectorFunction'
+    Real 'x';
+    Real 'v'[3];
+    Real 'y'[1];
+    Real 'z'[3];
+    Real 'c'[2];
+  equation
+    'y' = vector('x');
+    'z' = vector({'v'}) + vector('v');
+    'c' = vector({{'x'}, {2.0}});
+  end 'VectorFunction';
+end 'VectorFunction';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     v = inputs['v']
+//     y = inputs['y']
+//     z = inputs['z']
+//     c = inputs['c']
+//     outputs['eq[0]'] = y - np.array([x])
+//     outputs['eq[1]'] = z - 2.0 * v
+//     outputs['eq[2]'] = c - np.array([x, 2.0])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (1,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "c": np.array(rng.uniform(-1.0, 1.0, (2,)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (1,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "c": np.array(rng.uniform(-1.0, 1.0, (2,)))
+// }
