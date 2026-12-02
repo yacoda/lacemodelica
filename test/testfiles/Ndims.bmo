@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// ndims(), of a scalar, a vector, a matrix and an expression.
+
+//! base 0.1.0
+package 'Ndims'
+  model 'Ndims'
+    Real 'x';
+    Real 'v'[3];
+    Real 'A'[3, 3];
+    Real 'y'[4];
+  equation
+    'y' = {ndims('x'), ndims('v'), ndims('A'), ndims({'v', 'v'})} * 'x';
+  end 'Ndims';
+end 'Ndims';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     v = inputs['v']
+//     A = inputs['A']
+//     y = inputs['y']
+//     outputs['eq[0]'] = y - np.array([0.0, 1.0, 2.0, 2.0]) * x
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "A": np.array(rng.uniform(-2.0, 2.0, (3, 3))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (4,)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "A": np.array(rng.uniform(-2.0, 2.0, (3, 3))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (4,)))
+// }
