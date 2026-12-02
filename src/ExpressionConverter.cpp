@@ -1142,6 +1142,18 @@ std::string ExpressionConverter::convertBuiltinFunction(
             builder.addBinaryOp("Mul", builder.addGather(x, previous, 0), builder.addGather(y, next, 0)));
     }
 
+    // skew(x) is the skew-symmetric matrix of a vector of three elements (MLS 10.3.5):
+    // {{0, -x[3], x[2]}, {x[3], 0, -x[1]}, {-x[2], x[1], 0}}, taken from {x, -x, 0}
+    if (name == "skew") {
+        requireArguments(name, args.size(), 1, text);
+        std::string x = convert(args[0], ctx);
+        std::string elements = builder.addConcat(
+            {x, builder.addUnaryOp("Neg", x), builder.addDoubleArrayConstant({0.0})}, 0);
+        std::string matrix = builder.addGather(
+            elements, builder.addInt64ArrayConstant({6, 5, 1, 2, 6, 3, 4, 0, 6}), 0);
+        return builder.addBinaryOp("Reshape", matrix, builder.addInt64ArrayConstant({3, 3}));
+    }
+
     // Not one of these functions
     return "";
 }

@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// skew(), of a variable and of an expression.
+
+//! base 0.1.0
+package 'Skew'
+  model 'Skew'
+    Real 'v'[3];
+    Real 'u'[3];
+    Real 'y'[3, 3];
+    Real 'z'[3, 3];
+  equation
+    'y' = skew('v');
+    'z' = skew('v' + 2.0 * 'u');
+  end 'Skew';
+end 'Skew';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     v = inputs['v']
+//     u = inputs['u']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - np.array([[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]])
+//     outputs['eq[1]'] = z - np.array([[0.0, -(v + 2.0 * u)[2], (v + 2.0 * u)[1]], [(v + 2.0 * u)[2], 0.0, -(v + 2.0 * u)[0]], [-(v + 2.0 * u)[1], (v + 2.0 * u)[0], 0.0]])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "u": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "u": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (3, 3)))
+// }
