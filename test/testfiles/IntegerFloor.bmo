@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// integer(), of a positive and of a negative number.
+
+//! base 0.1.0
+package 'IntegerFloor'
+  model 'IntegerFloor'
+    Real 'p';
+    Real 'y'[2];
+  equation
+    'y' = {integer('p'), integer(-'p')};
+  end 'IntegerFloor';
+end 'IntegerFloor';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     p = inputs['p']
+//     y = inputs['y']
+//     outputs['eq[0]'] = y - np.array([np.floor(p), np.floor(-p)])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "p": np.array(rng.uniform(0.5, 9.5)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (2,)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "p": np.array(rng.uniform(0.5, 9.5)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (2,)))
+// }
