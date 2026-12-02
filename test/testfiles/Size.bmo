@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// size(), of one dimension and of all, of a vector, a matrix and an expression.
+
+//! base 0.1.0
+package 'Size'
+  model 'Size'
+    Real 'x';
+    Real 'v'[3];
+    Real 'B'[2, 4];
+    Real 'y'[3];
+    Real 'z'[2];
+  equation
+    'y' = {size('v', 1), size('B', 1), size('B', 2)} * 'x';
+    'z' = size('B') * 'x' + size({'v', 'v'});
+  end 'Size';
+end 'Size';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     v = inputs['v']
+//     B = inputs['B']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - np.array([3.0, 2.0, 4.0]) * x
+//     outputs['eq[1]'] = z - (np.array([2.0, 4.0]) * x + np.array([2.0, 3.0]))
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "B": np.array(rng.uniform(-2.0, 2.0, (2, 4))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2,)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "B": np.array(rng.uniform(-2.0, 2.0, (2, 4))),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2,)))
+// }
