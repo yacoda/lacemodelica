@@ -94,6 +94,13 @@ public:
                          const std::vector<int64_t>& ends,
                          const std::vector<int64_t>& axes);
 
+    // Slice along one axis, with start and end computed in the graph: int64 tensors with
+    // one element (0-based, exclusive end)
+    std::string addComputedSlice(const std::string& data,
+                                 const std::string& start,
+                                 const std::string& end,
+                                 int64_t axis);
+
     // Squeeze operation to remove dimensions of size 1
     std::string addSqueeze(const std::string& input, const std::vector<int64_t>& axes);
 

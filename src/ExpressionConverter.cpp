@@ -477,6 +477,28 @@ std::string ExpressionConverter::convertFactor(
 }
 
 // -----------------------------------------------------------------------------
+// Integer Value of an Expression
+// -----------------------------------------------------------------------------
+
+std::string ExpressionConverter::castToInt64(
+    const std::string& tensor,
+    const ConversionContext& ctx) {
+
+    // An index or bound may come out as a double: a parameter is a double input
+    std::string int64Tensor = ctx.builder().makeTensorName("idx_int64");
+    auto* castNode = ctx.graph->add_node();
+    castNode->set_op_type("Cast");
+    castNode->set_name(int64Tensor + "_Cast");
+    castNode->add_input(tensor);
+    castNode->add_output(int64Tensor);
+    auto* toAttr = castNode->add_attribute();
+    toAttr->set_name("to");
+    toAttr->set_type(onnx::AttributeProto::INT);
+    toAttr->set_i(7);  // ONNX TensorProto::INT64
+    return int64Tensor;
+}
+
+// -----------------------------------------------------------------------------
 // Primary (Literals, Variables, Function Calls)
 // -----------------------------------------------------------------------------
 
@@ -556,13 +578,26 @@ std::string ExpressionConverter::convertPrimary(
             }
             std::vector<int64_t> shape;
             bool isEmpty = false;
+            bool isComputed = false;
             for (size_t i = 1; i < allArgs.positional.size(); i++) {
                 std::string size = allArgs.positional[i]->getText();
                 if (size.empty() || size.find_first_not_of("0123456789") != std::string::npos) {
-                    throw std::runtime_error("Only integer literals are supported as the sizes of fill(): " + text);
+                    isComputed = true;
+                    break;
                 }
                 shape.push_back(std::stoll(size));
                 isEmpty = isEmpty || shape.back() == 0;
+            }
+            if (isComputed) {
+                // A size that is computed in the graph, for example from a parameter: the
+                // value is expanded to a shape that is put together from the sizes
+                std::vector<std::string> sizes;
+                for (size_t i = 1; i < allArgs.positional.size(); i++) {
+                    sizes.push_back(builder.addUnsqueeze(
+                        castToInt64(convert(allArgs.positional[i], ctx), ctx), {0}));
+                }
+                return builder.addBinaryOp("Expand", convert(allArgs.positional[0], ctx),
+                                           builder.addConcat(sizes, 0));
             }
             if (isEmpty) {
                 // No element to give the value to
@@ -679,73 +714,7 @@ std::string ExpressionConverter::convertPrimary(
             return baseTensor;
         }
 
-        auto subscriptList = subscripts[0]->subscript();
-
-        // Check if any subscript contains a complex expression (not just a constant, loop var, or range)
-        bool hasComplexSubscript = false;
-        for (auto sub : subscriptList) {
-            if (sub->getText() == ":") {
-                continue;  // Full slice notation - handled by applySubscripts
-            }
-            auto subExpr = sub->expression();
-            if (!subExpr) continue;
-
-            // Check if it's a range expression (e.g., "2:4")
-            if (ParseTreeNavigator::isRangeExpression(subExpr)) {
-                continue;  // Range expression - handled by applySubscripts
-            }
-
-            std::string indexText = subExpr->getText();
-
-            // Check if it's a simple loop variable reference
-            if (ctx.variableMap && ctx.variableMap->count(indexText) > 0) {
-                continue;  // Simple loop var - handled by applySubscripts
-            }
-
-            // Check if it's a constant value (number or boolean)
-            if (isConstValue(indexText)) {
-                continue;  // Static constant - handled by applySubscripts
-            }
-
-            // Complex expression (like "3-i") - needs special handling
-            hasComplexSubscript = true;
-            break;
-        }
-
-        if (!hasComplexSubscript) {
-            return builder.applySubscripts(baseTensor, subscriptList, ctx.variableMap);
-        }
-
-        // Handle complex subscript expressions by converting them
-        std::string currentTensor = baseTensor;
-        for (auto sub : subscriptList) {
-            auto subExpr = sub->expression();
-            if (!subExpr) {
-                throw std::runtime_error("Invalid array subscript");
-            }
-
-            // Convert the subscript expression to a tensor
-            std::string indexTensor = convert(subExpr, ctx);
-
-            // Cast to int64 if needed (subscript expressions may produce double)
-            std::string indexInt64 = builder.makeTensorName("idx_int64");
-            auto* castNode = ctx.graph->add_node();
-            castNode->set_op_type("Cast");
-            castNode->set_name(indexInt64 + "_Cast");
-            castNode->add_input(indexTensor);
-            castNode->add_output(indexInt64);
-            auto* toAttr = castNode->add_attribute();
-            toAttr->set_name("to");
-            toAttr->set_type(onnx::AttributeProto::INT);
-            toAttr->set_i(7);  // ONNX TensorProto::INT64
-
-            // Convert from 1-based Modelica to 0-based ONNX
-            std::string index0Based = builder.convertToZeroBasedIndex(indexInt64);
-
-            // Use Gather to index the array
-            currentTensor = builder.addGather(currentTensor, index0Based, 0);
-        }
-        return currentTensor;
+        return convertSubscripts(baseTensor, subscripts[0]->subscript(), ctx);
     }
 
     // 5. Array constructor {arrayArguments}
@@ -782,6 +751,106 @@ std::string ExpressionConverter::convertPrimary(
     }
 
     throw std::runtime_error("Unsupported primary expression: " + expr->getText());
+}
+
+// -----------------------------------------------------------------------------
+// Array Subscripts
+// -----------------------------------------------------------------------------
+
+std::string ExpressionConverter::convertSubscripts(
+    const std::string& baseTensor,
+    const std::vector<basemodelica::BaseModelicaParser::SubscriptContext*>& subscriptList,
+    const ConversionContext& ctx) {
+
+    auto builder = ctx.builder();
+
+    // Check if any subscript contains a complex expression (not just a constant, loop var, or range)
+    bool hasComplexSubscript = false;
+    for (auto sub : subscriptList) {
+        if (sub->getText() == ":") {
+            continue;  // Full slice notation - handled by applySubscripts
+        }
+        auto subExpr = sub->expression();
+        if (!subExpr) continue;
+
+        // Check if it's a range expression (e.g., "2:4")
+        if (ParseTreeNavigator::isRangeExpression(subExpr)) {
+            // A range of integer literals is handled by applySubscripts
+            for (auto* bound : subExpr->expressionNoDecoration()->simpleExpression()->logicalExpression()) {
+                if (!isConstValue(bound->getText())) {
+                    hasComplexSubscript = true;
+                }
+            }
+            if (hasComplexSubscript) break;
+            continue;
+        }
+
+        std::string indexText = subExpr->getText();
+
+        // Check if it's a simple loop variable reference
+        if (ctx.variableMap && ctx.variableMap->count(indexText) > 0) {
+            continue;  // Simple loop var - handled by applySubscripts
+        }
+
+        // Check if it's a constant value (number or boolean)
+        if (isConstValue(indexText)) {
+            continue;  // Static constant - handled by applySubscripts
+        }
+
+        // Complex expression (like "3-i") - needs special handling
+        hasComplexSubscript = true;
+        break;
+    }
+
+    if (!hasComplexSubscript) {
+        return builder.applySubscripts(baseTensor, subscriptList, ctx.variableMap);
+    }
+
+    // Subscripts with a computed index or bound, one after the other. The axis counts the
+    // dimensions that stay: an index takes its dimension away, a slice keeps it
+    std::string currentTensor = baseTensor;
+    int axis = 0;
+    for (auto sub : subscriptList) {
+        if (sub->getText() == ":") {
+            axis++;
+            continue;
+        }
+        auto subExpr = sub->expression();
+        if (!subExpr) {
+            throw std::runtime_error("Invalid array subscript");
+        }
+
+        if (ParseTreeNavigator::isRangeExpression(subExpr)) {
+            // first:last, with bounds that are computed in the graph, for example from a
+            // parameter. Elements first-1 up to last, last not included, counting from 0
+            auto bounds = subExpr->expressionNoDecoration()->simpleExpression()->logicalExpression();
+            if (bounds.size() == 3 && bounds[1]->getText() != "1") {
+                throw std::runtime_error("Range with a step other than 1: " + subExpr->getText());
+            }
+            using Arithmetic = basemodelica::BaseModelicaParser::ArithmeticExpressionContext;
+            auto* firstExpr = ParseTreeNavigator::findNode<Arithmetic>(bounds.front());
+            auto* lastExpr = ParseTreeNavigator::findNode<Arithmetic>(bounds.back());
+            if (!firstExpr || !lastExpr) {
+                throw std::runtime_error("Unsupported range: " + subExpr->getText());
+            }
+            std::string first = builder.convertToZeroBasedIndex(
+                castToInt64(convertArithmeticExpression(firstExpr, ctx), ctx));
+            std::string last = castToInt64(convertArithmeticExpression(lastExpr, ctx), ctx);
+            currentTensor = builder.addComputedSlice(currentTensor,
+                                                     builder.addUnsqueeze(first, {0}),
+                                                     builder.addUnsqueeze(last, {0}),
+                                                     axis);
+            axis++;
+            continue;
+        }
+
+        // Convert from 1-based Modelica to 0-based ONNX
+        std::string index0Based = builder.convertToZeroBasedIndex(castToInt64(convert(subExpr, ctx), ctx));
+
+        // Use Gather to index the array
+        currentTensor = builder.addGather(currentTensor, index0Based, axis);
+    }
+    return currentTensor;
 }
 
 // -----------------------------------------------------------------------------
@@ -828,7 +897,7 @@ std::string ExpressionConverter::convertDerCall(
         if (subscripts.empty()) {
             return derInputName;
         }
-        return builder.applySubscripts(derInputName, subscripts[0]->subscript(), ctx.variableMap);
+        return convertSubscripts(derInputName, subscripts[0]->subscript(), ctx);
     }
 
     // Complex expression derivative: create a Der node

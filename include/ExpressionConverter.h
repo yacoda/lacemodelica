@@ -83,6 +83,18 @@ private:
         basemodelica::BaseModelicaParser::PrimaryContext* expr,
         const ConversionContext& ctx);
 
+    // The elements of a tensor that subscripts select. An index or a bound of a range may be
+    // an expression, which is then computed in the graph
+    static std::string convertSubscripts(
+        const std::string& baseTensor,
+        const std::vector<basemodelica::BaseModelicaParser::SubscriptContext*>& subscriptList,
+        const ConversionContext& ctx);
+
+    // A value as an int64 tensor: an index or a bound of a range
+    static std::string castToInt64(
+        const std::string& tensor,
+        const ConversionContext& ctx);
+
     // Specialized function call handlers
     static std::string convertDerCall(
         basemodelica::BaseModelicaParser::PrimaryContext* expr,

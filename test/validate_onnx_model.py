@@ -118,7 +118,23 @@ def validate_onnx_model(test_name: str, verbose: bool = False) -> bool:
             else:
                 onnx_inputs[k] = v.astype(np.float64)
 
-        onnx_outputs = session.run(output_names, onnx_inputs)
+        # A structural parameter is a constant of the graph (an initializer). A test case that
+        # gives it a value runs the same graph with that constant replaced: the sizes follow
+        constants = {init.name: init for init in model.graph.initializer}
+        replaced = {k: v for k, v in test_case.items() if k in constants}
+        case_session = session
+        if replaced:
+            case_model = onnx.ModelProto()
+            case_model.CopyFrom(model)
+            for init in case_model.graph.initializer:
+                if init.name in replaced:
+                    dtype = onnx.numpy_helper.to_array(init).dtype
+                    init.CopyFrom(onnx.numpy_helper.from_array(replaced[init.name].astype(dtype), init.name))
+            if use_float32:
+                case_model = convert_float64_to_float32(case_model)
+            case_session = ort.InferenceSession(case_model.SerializeToString(), options)
+
+        onnx_outputs = case_session.run(output_names, onnx_inputs)
         onnx_results = dict(zip(output_names, onnx_outputs))
         ref_results = ref_impl(test_case)
 

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+//! base 0.1.0
+package 'ParameterSubscripts'
+  model 'ParameterSubscripts' "Subscripts and sizes of fill() that depend on a parameter"
+    parameter Integer 'n' = 3;
+    parameter Integer 'm' = 3;
+    parameter Real 'gain' = 2.0;
+    Real 'x'[4];
+    Real 'y'[4];
+    Real 'z'[4];
+    Real 'w'[2];
+    Real 'v'[4];
+  equation
+    'y'[2:'n'] = 'gain' * 'x'[1:('n' - 1)];
+    'y'[('n' + 1)] = 'x'['n'];
+    'y'[1] = 'x'[1];
+    'z'[1:'n'] = 'x'[1:'n'];
+    'z'[5:('n' + 1)] = 'x'[5:('n' + 1)];
+    'z'[4] = 0.0;
+    der('w'[1:('n' - 1)]) = 'x'[2:'n'];
+    'v'[1:'n'] = fill('x'[1], 'm');
+    'v'[4] = 0.0;
+  end 'ParameterSubscripts';
+end 'ParameterSubscripts';
+
+// @onnx-test-reference
+// Python reference implementation for ONNX runtime testing
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//
+//     # Structural parameters: constants of the graph, which a test case may replace
+//     n = int(inputs['n'])
+//     m = int(inputs['m'])
+//     gain = inputs['gain']
+//     x = inputs['x']
+//     y = inputs['y']
+//     z = inputs['z']
+//     der_w = inputs["der(w)"]
+//     v = inputs['v']
+//
+//     # Modelica a:b is the Python slice a-1:b
+//     outputs['eq[0]'] = y[1:n] - gain * x[0:n - 1]
+//     outputs['eq[1]'] = y[n] - x[n - 1]
+//     outputs['eq[2]'] = y[0] - x[0]
+//     outputs['eq[3]'] = z[0:n] - x[0:n]
+//     # An empty range: 5:4 for n = 3
+//     outputs['eq[4]'] = z[4:n + 1] - x[4:n + 1]
+//     outputs['eq[5]'] = z[3] - 0.0
+//     outputs['eq[6]'] = der_w[0:n - 1] - x[1:n]
+//     outputs['eq[7]'] = v[0:n] - np.full(m, x[0])
+//     outputs['eq[8]'] = v[3] - 0.0
+//
+//     return outputs
+//
+// @onnx-test-case
+// # Test case 1: The declared values of n and m
+// import numpy as np
+// rng = np.random.RandomState(42)
+// {
+//   "n": np.array(3),
+//   "m": np.array(3),
+//   "gain": np.array(2.0),
+//   "x": rng.uniform(-1.0, 1.0, 4),
+//   "y": rng.uniform(-1.0, 1.0, 4),
+//   "z": rng.uniform(-1.0, 1.0, 4),
+//   "w": rng.uniform(-1.0, 1.0, 2),
+//   "der(w)": rng.uniform(-1.0, 1.0, 2),
+//   "v": rng.uniform(-1.0, 1.0, 4)
+// }
+//
+// @onnx-test-case
+// # Test case 2: Other values of n and m, with the same graph
+// import numpy as np
+// rng = np.random.RandomState(123)
+// {
+//   "n": np.array(2),
+//   "m": np.array(2),
+//   "gain": np.array(1.5),
+//   "x": rng.uniform(-1.0, 1.0, 4),
+//   "y": rng.uniform(-1.0, 1.0, 4),
+//   "z": rng.uniform(-1.0, 1.0, 4),
+//   "w": rng.uniform(-1.0, 1.0, 2),
+//   "der(w)": rng.uniform(-1.0, 1.0, 2),
+//   "v": rng.uniform(-1.0, 1.0, 4)
+// }
