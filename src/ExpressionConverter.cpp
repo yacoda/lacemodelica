@@ -628,6 +628,58 @@ std::string ExpressionConverter::convertPrimary(
             return builder.addBinaryOp("Tile", value, builder.addInt64ArrayConstant(shape));
         }
 
+        // linspace(x1, x2, n) is the vector of n values at equal distances from x1 to x2:
+        // x1 + (x2 - x1)*(i - 1)/(n - 1) for i = 1, ..., n (MLS 10.3.3)
+        if (funcName == "linspace") {
+            auto allArgs = collectAllFunctionArguments(expr->functionCallArgs()->functionArguments());
+            if (allArgs.positional.size() != 3 || !allArgs.named.empty()) {
+                throw std::runtime_error("linspace() takes two values and a number of values: " + text);
+            }
+            std::string first = convert(allArgs.positional[0], ctx);
+            std::string last = convert(allArgs.positional[1], ctx);
+            std::string number = allArgs.positional[2]->getText();
+            // The numbers 0, ..., n - 1 and the number of intervals n - 1
+            std::string indices;
+            std::string intervals;
+            if (!number.empty() && number.find_first_not_of("0123456789") == std::string::npos) {
+                int64_t n = std::stoll(number);
+                if (n < 2) {
+                    throw std::runtime_error("linspace() needs at least two values: " + text);
+                }
+                std::vector<double> values(n);
+                for (int64_t i = 0; i < n; i++) values[i] = static_cast<double>(i);
+                indices = builder.addDoubleArrayConstant(values);
+                intervals = builder.addDoubleConstant(static_cast<double>(n - 1));
+            } else {
+                // A number that is computed in the graph, for example from a parameter
+                std::string n = convert(allArgs.positional[2], ctx);
+                std::string start = builder.addInt64Constant(0);
+                std::string limit = castToInt64(n, ctx);
+                std::string delta = builder.addInt64Constant(1);
+                std::string range = builder.makeTensorName("range");
+                auto* rangeNode = ctx.graph->add_node();
+                rangeNode->set_op_type("Range");
+                rangeNode->set_name(range + "_Range");
+                rangeNode->add_input(start);
+                rangeNode->add_input(limit);
+                rangeNode->add_input(delta);
+                rangeNode->add_output(range);
+                indices = builder.makeTensorName("range_dbl");
+                auto* castNode = ctx.graph->add_node();
+                castNode->set_op_type("Cast");
+                castNode->set_name(indices + "_Cast");
+                castNode->add_input(range);
+                castNode->add_output(indices);
+                auto* toAttr = castNode->add_attribute();
+                toAttr->set_name("to");
+                toAttr->set_type(onnx::AttributeProto::INT);
+                toAttr->set_i(11);  // ONNX TensorProto::DOUBLE
+                intervals = builder.addBinaryOp("Sub", n, builder.addDoubleConstant(1.0));
+            }
+            std::string step = builder.addBinaryOp("Div", builder.addBinaryOp("Sub", last, first), intervals);
+            return builder.addBinaryOp("Add", first, builder.addBinaryOp("Mul", indices, step));
+        }
+
         // transpose(A) permutes the first two dimensions of A, which must have at least two
         // (MLS 10.3.5). The rank comes from the declaration of the variable A refers to (tensorRank).
         if (funcName == "transpose") {

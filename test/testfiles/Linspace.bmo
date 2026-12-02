@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// linspace() in equations and as the value of a parameter, with a number of values
+// that is a literal and one that depends on a parameter.
+
+//! base 0.1.0
+package 'Linspace'
+  model 'Linspace'
+    parameter Integer 'n' = 4;
+    parameter Real 'up' = 1.0;
+    parameter Real 'down' = -2.0;
+    parameter Real 'b'[4] = linspace('up', 'down', 'n');
+    Real 'x';
+    Real 'v'[3];
+    Real 'w'[4];
+    Real 'u'[5];
+  equation
+    der('x') = -'x';
+    'v' = linspace('x', 2.0 * 'x' + 1.0, 3);
+    'w' = linspace('up', 'x', 'n');
+    'u' = linspace(0.0, 1.0, ('n' + 1)) + 'x' * linspace('down', 'up', 5);
+  end 'Linspace';
+end 'Linspace';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     # A structural parameter: a constant of the graph, with the declared value
+//     n = 4
+//     up = inputs['up']
+//     down = inputs['down']
+//     x = inputs['x']
+//     outputs['eq[0]'] = np.array(inputs['der(x)'] + x)
+//     outputs['eq[1]'] = inputs['v'] - np.linspace(x, 2.0 * x + 1.0, 3)
+//     outputs['eq[2]'] = inputs['w'] - np.linspace(up, x, n)
+//     outputs['eq[3]'] = inputs['u'] - (np.linspace(0.0, 1.0, n + 1) + x * np.linspace(down, up, 5))
+//     outputs['start[2]'] = np.linspace(up, down, n)
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(11)
+// {
+//   "up": np.array(1.0),
+//   "down": np.array(-2.0),
+//   "b": np.linspace(1.0, -2.0, 4),
+//   "x": np.array(0.5),
+//   "der(x)": np.array(0.25),
+//   "v": rng.uniform(-1.0, 1.0, 3),
+//   "w": rng.uniform(-1.0, 1.0, 4),
+//   "u": rng.uniform(-1.0, 1.0, 5)
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(12)
+// {
+//   "up": np.array(3.0),
+//   "down": np.array(0.5),
+//   "b": np.linspace(3.0, 0.5, 4),
+//   "x": np.array(-1.5),
+//   "der(x)": np.array(1.0),
+//   "v": rng.uniform(-1.0, 1.0, 3),
+//   "w": rng.uniform(-1.0, 1.0, 4),
+//   "u": rng.uniform(-1.0, 1.0, 5)
+// }
