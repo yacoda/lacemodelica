@@ -872,6 +872,14 @@ std::string ExpressionConverter::convertBuiltinFunction(
         return builder.addBinaryOp("Sub", x, builder.addBinaryOp("Mul", whole, y));
     }
 
+    // rem(x, y) = x - div(x, y) * y (MLS 3.7.2)
+    if (name == "rem") {
+        requireArguments(name, args.size(), 2, text);
+        std::string x = convert(args[0], ctx);
+        std::string y = convert(args[1], ctx);
+        return builder.addBinaryOp("Sub", x, builder.addBinaryOp("Mul", truncatedQuotient(builder, x, y), y));
+    }
+
     // Not one of these functions
     return "";
 }
