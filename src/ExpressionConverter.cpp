@@ -548,6 +548,25 @@ std::string ExpressionConverter::convertPrimary(
             return builder.addBinaryOp(funcName == "min" ? "Min" : "Max", a, b);
         }
 
+        // cat(k, A, B, ...) puts the arrays A, B, ... one after the other along dimension k
+        // (MLS 10.4.2)
+        if (funcName == "cat") {
+            auto allArgs = collectAllFunctionArguments(expr->functionCallArgs()->functionArguments());
+            if (allArgs.positional.size() < 2 || !allArgs.named.empty()) {
+                throw std::runtime_error("cat() takes a dimension and one or more arrays: " + text);
+            }
+            std::string dimension = allArgs.positional[0]->getText();
+            if (dimension.empty() || dimension.find_first_not_of("0123456789") != std::string::npos ||
+                std::stoll(dimension) < 1) {
+                throw std::runtime_error("Only a positive integer literal is supported as the dimension of cat(): " + text);
+            }
+            std::vector<std::string> arrays;
+            for (size_t i = 1; i < allArgs.positional.size(); i++) {
+                arrays.push_back(convert(allArgs.positional[i], ctx));
+            }
+            return builder.addConcat(arrays, std::stoll(dimension) - 1);
+        }
+
         // fill(s, n1, n2, ...) is the n1 x n2 x ... array with every element s (MLS 10.3.3)
         if (funcName == "fill") {
             auto allArgs = collectAllFunctionArguments(expr->functionCallArgs()->functionArguments());

@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// cat() in equations and in an attribute: along the first and the second dimension,
+// with an array literal, a slice and an array without elements among the arrays.
+
+//! base 0.1.0
+package 'Cat'
+  model 'Cat'
+    parameter Real 'k' = 2.0;
+    parameter Real 'a'[3] = {1.0, 2.0, 3.0};
+    Real 'x';
+    Real 'v'[5](min = cat(1, {'k'}, 'a', {0.0}));
+    Real 'w'[3];
+    Real 'm'[2, 3];
+    Real 'h'[2, 5];
+  equation
+    der('x') = -'k' * 'x';
+    'v' = cat(1, {'x'}, 'a', {'k' * 'x'});
+    'w' = cat(1, 'a'[2:3], 'a'[1:0], {'x'});
+    'm' = cat(1, {{'x', 1.0, 2.0}}, {'a'});
+    'h' = cat(2, 'm', {{'k', 'x'}, {3.0, 4.0}});
+  end 'Cat';
+end 'Cat';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     k = inputs['k']
+//     a = inputs['a']
+//     x = inputs['x']
+//     m = inputs['m']
+//     outputs['eq[0]'] = np.array(inputs['der(x)'] + k * x)
+//     outputs['eq[1]'] = inputs['v'] - np.concatenate([[x], a, [k * x]])
+//     # a[1:0] has no elements
+//     outputs['eq[2]'] = inputs['w'] - np.concatenate([a[1:3], a[0:0], [x]])
+//     outputs['eq[3]'] = m - np.concatenate([[[x, 1.0, 2.0]], [a]], axis=0)
+//     outputs['eq[4]'] = inputs['h'] - np.concatenate([m, [[k, x], [3.0, 4.0]]], axis=1)
+//     outputs['min[3]'] = np.concatenate([[k], a, [0.0]])
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(7)
+// {
+//   "k": np.array(2.0),
+//   "a": np.array([1.0, 2.0, 3.0]),
+//   "x": np.array(0.5),
+//   "der(x)": np.array(0.25),
+//   "v": rng.uniform(-1.0, 1.0, 5),
+//   "w": rng.uniform(-1.0, 1.0, 3),
+//   "m": rng.uniform(-1.0, 1.0, (2, 3)),
+//   "h": rng.uniform(-1.0, 1.0, (2, 5))
+// }
