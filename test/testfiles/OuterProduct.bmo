@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// outerProduct(), of vectors of equal and of different lengths.
+
+//! base 0.1.0
+package 'OuterProduct'
+  model 'OuterProduct'
+    Real 'v'[3];
+    Real 'u'[3];
+    Real 'w'[4];
+    Real 'y'[3, 3];
+    Real 'z'[4, 3];
+  equation
+    'y' = outerProduct('v', 'u');
+    'z' = outerProduct('w', 'v');
+  end 'OuterProduct';
+end 'OuterProduct';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     v = inputs['v']
+//     u = inputs['u']
+//     w = inputs['w']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - np.outer(v, u)
+//     outputs['eq[1]'] = z - np.outer(w, v)
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "u": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "w": np.array(rng.uniform(-2.0, 2.0, 4)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (4, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "v": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "u": np.array(rng.uniform(-2.0, 2.0, 3)),
+//   "w": np.array(rng.uniform(-2.0, 2.0, 4)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3, 3))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (4, 3)))
+// }
