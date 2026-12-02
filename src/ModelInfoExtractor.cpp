@@ -483,6 +483,14 @@ void ModelInfoExtractor::markStructuralParameters(antlr4::tree::ParseTree* tree,
         return;
     }
 
+    // Each size of zeros(n1, n2, ...) and ones(n1, n2, ...)
+    if (primary && primary->componentReference() && primary->functionCallArgs() &&
+        (primary->componentReference()->getText() == "zeros" ||
+         primary->componentReference()->getText() == "ones")) {
+        markStructuralParameters(primary->functionCallArgs()->functionArguments(), true);
+        return;
+    }
+
     // The number of values of linspace(x1, x2, n)
     if (primary && primary->componentReference() && primary->functionCallArgs() &&
         primary->componentReference()->getText() == "linspace") {

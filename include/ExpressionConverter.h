@@ -102,6 +102,14 @@ private:
         const std::string& name,
         const ConversionContext& ctx);
 
+    // The array with the given sizes and every element the same value: that of valueExpr, or
+    // constantValue if valueExpr is null. A size may be an expression
+    static std::string convertFill(
+        basemodelica::BaseModelicaParser::ExpressionContext* valueExpr,
+        double constantValue,
+        const std::vector<basemodelica::BaseModelicaParser::ExpressionContext*>& sizeExprs,
+        const ConversionContext& ctx);
+
     // Specialized function call handlers
     static std::string convertDerCall(
         basemodelica::BaseModelicaParser::PrimaryContext* expr,

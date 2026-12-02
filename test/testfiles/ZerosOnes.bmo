@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Joris Gillis, YACODA
+
+// zeros() and ones(), with sizes that are literals and a size that depends on a parameter.
+
+//! base 0.1.0
+package 'ZerosOnes'
+  model 'ZerosOnes'
+    Real 'x';
+    parameter Integer 'n' = 3;
+    Real 'y'[3];
+    Real 'z'[2, 3];
+  equation
+    'y' = zeros(3) + 'x' * ones(3);
+    'z' = ones(2, 'n') * 'x' + zeros(2, 3);
+  end 'ZerosOnes';
+end 'ZerosOnes';
+
+// @onnx-test-reference
+// def reference_implementation(inputs):
+//     import numpy as np
+//     outputs = {}
+//     x = inputs['x']
+//     y = inputs['y']
+//     z = inputs['z']
+//     outputs['eq[0]'] = y - (np.zeros(3) + x * np.ones(3))
+//     outputs['eq[1]'] = z - (np.ones((2, 3)) * x + np.zeros((2, 3)))
+//     return outputs
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(1)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2, 3)))
+// }
+//
+// @onnx-test-case
+// import numpy as np
+// rng = np.random.RandomState(2)
+// {
+//   "x": np.array(rng.uniform(-2.0, 2.0)),
+//   "y": np.array(rng.uniform(-1.0, 1.0, (3,))),
+//   "z": np.array(rng.uniform(-1.0, 1.0, (2, 3)))
+// }

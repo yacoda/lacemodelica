@@ -596,37 +596,9 @@ std::string ExpressionConverter::convertPrimary(
             if (allArgs.positional.size() < 2 || !allArgs.named.empty()) {
                 throw std::runtime_error("fill() takes a value and one or more sizes: " + text);
             }
-            std::vector<int64_t> shape;
-            bool isEmpty = false;
-            bool isComputed = false;
-            for (size_t i = 1; i < allArgs.positional.size(); i++) {
-                std::string size = allArgs.positional[i]->getText();
-                if (size.empty() || size.find_first_not_of("0123456789") != std::string::npos) {
-                    isComputed = true;
-                    break;
-                }
-                shape.push_back(std::stoll(size));
-                isEmpty = isEmpty || shape.back() == 0;
-            }
-            if (isComputed) {
-                // A size that is computed in the graph, for example from a parameter: the
-                // value is expanded to a shape that is put together from the sizes
-                std::vector<std::string> sizes;
-                for (size_t i = 1; i < allArgs.positional.size(); i++) {
-                    sizes.push_back(builder.addUnsqueeze(
-                        castToInt64(convert(allArgs.positional[i], ctx), ctx), {0}));
-                }
-                return builder.addBinaryOp("Expand", convert(allArgs.positional[0], ctx),
-                                           builder.addConcat(sizes, 0));
-            }
-            if (isEmpty) {
-                // No element to give the value to
-                return builder.addDoubleZerosConstant(shape);
-            }
-            std::vector<int64_t> axes(shape.size());
-            for (size_t i = 0; i < axes.size(); i++) axes[i] = static_cast<int64_t>(i);
-            std::string value = builder.addUnsqueeze(convert(allArgs.positional[0], ctx), axes);
-            return builder.addBinaryOp("Tile", value, builder.addInt64ArrayConstant(shape));
+            std::vector<basemodelica::BaseModelicaParser::ExpressionContext*> sizes(
+                allArgs.positional.begin() + 1, allArgs.positional.end());
+            return convertFill(allArgs.positional[0], 0.0, sizes, ctx);
         }
 
         // linspace(x1, x2, n) is the vector of n values at equal distances from x1 to x2:
@@ -852,6 +824,50 @@ static std::string addWhere(const ConversionContext& ctx, const std::string& con
 }
 
 // -----------------------------------------------------------------------------
+// Array of One Value
+// -----------------------------------------------------------------------------
+
+std::string ExpressionConverter::convertFill(
+    basemodelica::BaseModelicaParser::ExpressionContext* valueExpr,
+    double constantValue,
+    const std::vector<basemodelica::BaseModelicaParser::ExpressionContext*>& sizeExprs,
+    const ConversionContext& ctx) {
+
+    auto builder = ctx.builder();
+
+    std::vector<int64_t> shape;
+    bool isEmpty = false;
+    bool isComputed = false;
+    for (auto* sizeExpr : sizeExprs) {
+        std::string size = sizeExpr->getText();
+        if (size.empty() || size.find_first_not_of("0123456789") != std::string::npos) {
+            isComputed = true;
+            break;
+        }
+        shape.push_back(std::stoll(size));
+        isEmpty = isEmpty || shape.back() == 0;
+    }
+    if (isComputed) {
+        // A size that is computed in the graph, for example from a parameter: the
+        // value is expanded to a shape that is put together from the sizes
+        std::vector<std::string> sizes;
+        for (auto* sizeExpr : sizeExprs) {
+            sizes.push_back(builder.addUnsqueeze(castToInt64(convert(sizeExpr, ctx), ctx), {0}));
+        }
+        std::string value = valueExpr ? convert(valueExpr, ctx) : builder.addDoubleConstant(constantValue);
+        return builder.addBinaryOp("Expand", value, builder.addConcat(sizes, 0));
+    }
+    if (isEmpty) {
+        // No element to give the value to
+        return builder.addDoubleZerosConstant(shape);
+    }
+    std::vector<int64_t> axes(shape.size());
+    for (size_t i = 0; i < axes.size(); i++) axes[i] = static_cast<int64_t>(i);
+    std::string value = valueExpr ? convert(valueExpr, ctx) : builder.addDoubleConstant(constantValue);
+    return builder.addBinaryOp("Tile", builder.addUnsqueeze(value, axes), builder.addInt64ArrayConstant(shape));
+}
+
+// -----------------------------------------------------------------------------
 // Other Built-in Functions
 // -----------------------------------------------------------------------------
 
@@ -923,6 +939,15 @@ std::string ExpressionConverter::convertBuiltinFunction(
         requireArguments(name, args.size(), 1, text);
         return builder.addBinaryOp("Div", builder.addUnaryOp("Log", convert(args[0], ctx)),
                                    builder.addDoubleConstant(std::log(10.0)));
+    }
+
+    // zeros(n1, n2, ...) and ones(n1, n2, ...) are fill(0, n1, n2, ...) and fill(1, n1, n2, ...)
+    // (MLS 10.3.3)
+    if (name == "zeros" || name == "ones") {
+        if (args.empty()) {
+            throw std::runtime_error(name + "() takes one or more sizes: " + text);
+        }
+        return convertFill(nullptr, name == "ones" ? 1.0 : 0.0, args, ctx);
     }
 
     // Not one of these functions
