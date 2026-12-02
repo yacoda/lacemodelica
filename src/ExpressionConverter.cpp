@@ -712,6 +712,11 @@ std::string ExpressionConverter::convertPrimary(
             throw std::runtime_error("delay() is only supported in equations outside for-loops: " + text);
         }
 
+        std::string builtin = convertBuiltinFunction(expr, funcName, ctx);
+        if (!builtin.empty()) {
+            return builtin;
+        }
+
         auto mathIt = kMathFunctionMap.find(funcName);
         if (mathIt != kMathFunctionMap.end()) {
             auto funcArgs = expr->functionCallArgs()->functionArguments();
@@ -822,6 +827,44 @@ std::string ExpressionConverter::convertPrimary(
     }
 
     throw std::runtime_error("Unsupported primary expression: " + expr->getText());
+}
+
+// The quotient x / y without its fractional part: rounded towards zero
+static std::string truncatedQuotient(GraphBuilder& builder, const std::string& x, const std::string& y) {
+    std::string quotient = builder.addBinaryOp("Div", x, y);
+    return builder.addBinaryOp("Mul", builder.addUnaryOp("Sign", quotient),
+                               builder.addUnaryOp("Floor", builder.addUnaryOp("Abs", quotient)));
+}
+
+// -----------------------------------------------------------------------------
+// Other Built-in Functions
+// -----------------------------------------------------------------------------
+
+// The number of arguments that a built-in function takes
+static void requireArguments(const std::string& name, size_t given, size_t expected, const std::string& text) {
+    if (given != expected) {
+        throw std::runtime_error(name + "() takes " + std::to_string(expected) +
+                                 (expected == 1 ? " argument: " : " arguments: ") + text);
+    }
+}
+
+std::string ExpressionConverter::convertBuiltinFunction(
+    basemodelica::BaseModelicaParser::PrimaryContext* expr,
+    const std::string& name,
+    const ConversionContext& ctx) {
+
+    auto builder = ctx.builder();
+    std::string text = expr->getText();
+    auto args = collectAllFunctionArguments(expr->functionCallArgs()->functionArguments()).positional;
+
+    // div(x, y) is the quotient x / y without its fractional part (MLS 3.7.2)
+    if (name == "div") {
+        requireArguments(name, args.size(), 2, text);
+        return truncatedQuotient(builder, convert(args[0], ctx), convert(args[1], ctx));
+    }
+
+    // Not one of these functions
+    return "";
 }
 
 // -----------------------------------------------------------------------------
