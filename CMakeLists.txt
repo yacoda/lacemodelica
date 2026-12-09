@@ -384,6 +384,18 @@ if(Python3_FOUND)
         )
         set_tests_properties(model_description_test PROPERTIES LABELS "integration")
 
+        # The manifest of the layered standard names each input and output of the graph
+        add_test(
+            NAME manifest_test
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/test_manifest.py
+                    $<TARGET_FILE:lacemodelica_exe>
+                    ${CMAKE_SOURCE_DIR}/test/testfiles/ModelDescriptionAttributes.bmo
+                    ${CMAKE_SOURCE_DIR}/test/testfiles/ParameterBindings.bmo
+                    ${CMAKE_SOURCE_DIR}/test/testfiles/DelayCall.bmo
+                    ${CMAKE_SOURCE_DIR}/test/testfiles/Assert.bmo
+        )
+        set_tests_properties(manifest_test PROPERTIES LABELS "integration")
+
         # A parameter that a bound of a range subscript reads is a structural parameter
         add_test(
             NAME structural_parameters_test

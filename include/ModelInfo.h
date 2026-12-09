@@ -57,6 +57,11 @@ struct Variable {
     antlr4::ParserRuleContext* nominalContext = nullptr;  // AST node for nominal expression
 };
 
+// A parameter whose value follows from other parameters: FMI's calculatedParameter
+inline bool isCalculatedParameter(const Variable& var) {
+    return var.causality == "parameter" && var.initial == "calculated";
+}
+
 struct Statement {
     antlr4::ParserRuleContext* lhsContext = nullptr;  // componentReference on left of :=
     antlr4::ParserRuleContext* rhsContext = nullptr;  // expression on right of :=

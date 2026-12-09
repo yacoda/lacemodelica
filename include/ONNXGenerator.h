@@ -38,8 +38,11 @@ public:
     static std::string convertExpression(antlr4::ParserRuleContext* expr, const ConversionContext& ctx);
 
 private:
-    static void generateONNXModel(const ModelInfo& info, const std::string& filepath);
-    static void generateManifest(const std::string& filepath);
+    // inputs, outputs: the names of the inputs and outputs of the graph
+    static void generateONNXModel(const ModelInfo& info, const std::string& filepath,
+        std::vector<std::string>& inputs, std::vector<std::string>& outputs);
+    static void generateManifest(const std::string& filepath, const ModelInfo& info,
+        const std::vector<std::string>& inputs, const std::vector<std::string>& outputs);
 
     // Create ONNX FunctionProto for a Modelica function with algorithm
     static void createFunctionProto(
