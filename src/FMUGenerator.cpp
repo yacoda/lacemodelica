@@ -71,7 +71,10 @@ bool FMUGenerator::generateModelDescription(const ModelInfo& info, const std::st
             varElem->SetAttribute("description", var.description.c_str());
         }
 
-        varElem->SetAttribute("causality", var.causality.c_str());
+        // FMI 3.0 has initial="exact" for a parameter: one that depends on other parameters
+        // is a calculatedParameter
+        varElem->SetAttribute("causality",
+            isCalculatedParameter(var) ? "calculatedParameter" : var.causality.c_str());
         varElem->SetAttribute("variability", var.variability.c_str());
 
         if (!var.initial.empty()) {

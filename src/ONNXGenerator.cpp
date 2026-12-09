@@ -2193,23 +2193,26 @@ void ONNXGenerator::createFunctionProto(
 // -----------------------------------------------------------------------------
 
 std::string ONNXGenerator::generate(const ModelInfo& info, const std::string& outputDir) {
-    std::string lsName = "org.lacemodelica.ls-onnx-serialization";
+    // The FMI layered standard com.yacoda.fmi-ls-onnx
+    std::string lsName = "com.yacoda.fmi-ls-onnx";
     std::string lsDir = outputDir + "/extra/" + lsName;
 
     std::filesystem::create_directories(lsDir);
 
     std::string modelPath = lsDir + "/model.onnx";
-    generateONNXModel(info, modelPath);
+    std::vector<std::string> inputs, outputs;
+    generateONNXModel(info, modelPath, inputs, outputs);
 
     std::string manifestPath = lsDir + "/fmi-ls-manifest.xml";
-    generateManifest(manifestPath);
+    generateManifest(manifestPath, info, inputs, outputs);
 
     std::cout << "Generated ONNX layered standard in " << lsDir << "/" << std::endl;
 
     return lsDir;
 }
 
-void ONNXGenerator::generateONNXModel(const ModelInfo& info, const std::string& filepath) {
+void ONNXGenerator::generateONNXModel(const ModelInfo& info, const std::string& filepath,
+        std::vector<std::string>& inputs, std::vector<std::string>& outputs) {
     onnx::ModelProto model;
 
     // Model metadata
@@ -2437,6 +2440,10 @@ void ONNXGenerator::generateONNXModel(const ModelInfo& info, const std::string& 
         std::cerr << "Warning: ONNX validation failed: " << e.what() << std::endl;
     }
 
+    // The inputs and outputs of the graph, for the manifest
+    for (const auto& input : graph->input()) inputs.push_back(input.name());
+    for (const auto& output : graph->output()) outputs.push_back(output.name());
+
     // Serialize
     std::ofstream ofs(filepath, std::ios::binary);
     if (!ofs) {
@@ -2448,17 +2455,87 @@ void ONNXGenerator::generateONNXModel(const ModelInfo& info, const std::string& 
     ofs.close();
 }
 
-void ONNXGenerator::generateManifest(const std::string& filepath) {
+// Number N of a name such as start[N] or __delay_N, after the first prefix characters
+static int tensorNumber(const std::string& name, size_t prefix) {
+    return std::stoi(name.substr(prefix));
+}
+
+// The manifest says what each input and output of the graph is, by the value reference of its
+// variable. The names of the tensors, which this generator chooses as below, have no meaning
+// for an importer:
+//   inputs   time, the name of a variable, __delay_N
+//   outputs  eq[k], init_eq[k], assert[k]; start[N], min[N], max[N], nominal[N] for the variable
+//            of input N; delay_expr[N] and delay_time[N] for the input __delay_N
+void ONNXGenerator::generateManifest(const std::string& filepath, const ModelInfo& info,
+        const std::vector<std::string>& inputs, const std::vector<std::string>& outputs) {
     using namespace tinyxml2;
 
     XMLDocument doc;
 
     XMLElement* root = doc.NewElement("fmiLayeredStandardManifest");
     root->SetAttribute("xmlns:fmi-ls", "http://fmi-standard.org/fmi-ls-manifest");
-    root->SetAttribute("fmi-ls:fmi-ls-name", "org.lacemodelica.ls-onnx-serialization");
-    root->SetAttribute("fmi-ls:fmi-ls-version", "1.0.0");
+    root->SetAttribute("fmi-ls:fmi-ls-name", "com.yacoda.fmi-ls-onnx");
+    root->SetAttribute("fmi-ls:fmi-ls-version", "0.2.0");
     root->SetAttribute("fmi-ls:fmi-ls-description",
         "Layered standard for ONNX-serialized symbolic expressions in FMU");
+
+    XMLElement* inputsElem = doc.NewElement("Inputs");
+    for (const std::string& name : inputs) {
+        XMLElement* e;
+        if (name.rfind("__delay_", 0) == 0) {
+            std::string n = std::to_string(tensorNumber(name, 8));
+            e = doc.NewElement("Delay");
+            e->SetAttribute("tensor", name.c_str());
+            e->SetAttribute("expression", ("delay_expr[" + n + "]").c_str());
+            e->SetAttribute("delayTime", ("delay_time[" + n + "]").c_str());
+        } else if (const Variable* var = info.findVariable(name)) {
+            e = doc.NewElement("Variable");
+            e->SetAttribute("tensor", name.c_str());
+            e->SetAttribute("valueReference", var->valueReference);
+        } else if (name == "time") {
+            e = doc.NewElement("Time");
+            e->SetAttribute("tensor", name.c_str());
+        } else {
+            throw std::runtime_error("Input " + name + " of the graph is not a variable");
+        }
+        inputsElem->InsertEndChild(e);
+    }
+    root->InsertEndChild(inputsElem);
+
+    XMLElement* outputsElem = doc.NewElement("Outputs");
+    for (const std::string& name : outputs) {
+        // A delayed expression and a delay time are named by their delay input
+        if (name.rfind("delay_expr[", 0) == 0 || name.rfind("delay_time[", 0) == 0) continue;
+        XMLElement* e;
+        size_t open = name.find('[');
+        std::string kind = name.substr(0, open);
+        if (kind == "eq") {
+            e = doc.NewElement("Residual");
+        } else if (kind == "init_eq") {
+            e = doc.NewElement("InitialResidual");
+        } else if (kind == "assert") {
+            e = doc.NewElement("Assertion");
+        } else if (open != std::string::npos
+                && (kind == "start" || kind == "min" || kind == "max" || kind == "nominal")) {
+            // An attribute of the variable of input N
+            const std::string& input = inputs.at(tensorNumber(name, open + 1));
+            const Variable* var = info.findVariable(input);
+            if (!var) {
+                throw std::runtime_error("Output " + name + " is for the input " + input
+                    + ", which is not a variable");
+            }
+            // The start value of a parameter that depends on other parameters is its value
+            bool isValue = kind == "start" && isCalculatedParameter(*var);
+            e = doc.NewElement(isValue ? "Value" : kind == "start" ? "Start"
+                : kind == "min" ? "Min" : kind == "max" ? "Max" : "Nominal");
+            e->SetAttribute("valueReference", var->valueReference);
+        } else {
+            throw std::runtime_error("Output " + name + " of the graph has no meaning");
+        }
+        e->SetAttribute("tensor", name.c_str());
+        outputsElem->InsertEndChild(e);
+    }
+    root->InsertEndChild(outputsElem);
 
     doc.InsertFirstChild(root);
 

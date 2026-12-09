@@ -54,7 +54,7 @@ def validate_onnx_model(test_name: str, verbose: bool = False) -> bool:
         return False
 
     # Load ONNX model - try float64 first, fall back to float32 conversion if needed
-    onnx_path = Path(__file__).parent / 'output' / f'{test_name}_fmu' / 'extra' / 'org.lacemodelica.ls-onnx-serialization' / 'model.onnx'
+    onnx_path = Path(__file__).parent / 'output' / f'{test_name}_fmu' / 'extra' / 'com.yacoda.fmi-ls-onnx' / 'model.onnx'
     if not onnx_path.exists():
         print(f'ONNX file not found: {onnx_path}')
         return False

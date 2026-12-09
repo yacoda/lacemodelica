@@ -18,7 +18,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         subprocess.run([exe, test_file, "--output-dir", folder], check=True)
         root = ET.parse(Path(folder) / "modelDescription.xml").getroot()
-        graph = onnx.load(str(Path(folder) / "extra/org.lacemodelica.ls-onnx-serialization/model.onnx")).graph
+        graph = onnx.load(str(Path(folder) / "extra/com.yacoda.fmi-ls-onnx/model.onnx")).graph
 
     variables = {v.get("name"): v for v in root.find("ModelVariables")}
     inputs = [i.name for i in graph.input]

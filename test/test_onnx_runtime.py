@@ -287,7 +287,7 @@ def test_newton_cooling_base():
     print(f"[{len(test_cases)} test cases]")
 
     # Find the ONNX file
-    output_dir = script_dir / "output" / "NewtonCoolingBase_fmu" / "extra" / "org.lacemodelica.ls-onnx-serialization"
+    output_dir = script_dir / "output" / "NewtonCoolingBase_fmu" / "extra" / "com.yacoda.fmi-ls-onnx"
     onnx_path = output_dir / "model.onnx"
 
     if not onnx_path.exists():
